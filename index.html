@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ATELIER VILLA — 3D Dream House Walkthrough &amp; 2D CAD Plan</title>
+    <meta
+      name="description"
+      content="Interactive 3D architectural walkthrough and 2D CAD floor plan of a 3-floor + rooftop modern concrete and glass residence."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23EAE6DF'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%2317181A' stroke-width='2'/%3E%3Cpath d='M8 22V12l8-5 8 5v10' fill='none' stroke='%23A34B2E' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body data-lighting="day">
+    <canvas
+      id="villa-canvas"
+      aria-label="Interactive 3D Modern Concrete and Glass Villa Walkthrough"
+    ></canvas>
+
+    <div id="webgl-fallback" class="webgl-fallback" hidden>
+      <div class="fallback-card">
+        <p class="mono-tag">WEBGL REQUIRED</p>
+        <h1>3D Viewport Unavailable</h1>
+        <p>
+          Please enable WebGL or open this architectural walkthrough in a modern
+          desktop or mobile browser.
+        </p>
+      </div>
+    </div>
+
+    <!-- Top Floating Architectural Bar -->
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">AV</span>
+        <div class="brand-copy">
+          <span class="brand-title">ATELIER VILLA</span>
+          <span class="brand-sub">4,600 sq.ft. · North-Facing Vastu</span>
+        </div>
+      </div>
+
+      <div class="segmented mode-switch" role="group" aria-label="Explore mode">
+        <button type="button" class="seg-btn is-active" data-mode="tour">
+          Guided Tour
+        </button>
+        <button type="button" class="seg-btn" data-mode="walk">
+          Walk
+        </button>
+        <button type="button" class="seg-btn" data-mode="dollhouse">
+          Dollhouse
+        </button>
+        <button type="button" class="seg-btn" data-mode="plan2d">
+          2D Plan
+        </button>
+      </div>
+
+      <div class="header-right">
+        <div class="segmented" role="group" aria-label="Time of day">
+          <button type="button" class="seg-btn is-active" data-light="day">
+            Day
+          </button>
+          <button type="button" class="seg-btn" data-light="sunset">
+            Sunset
+          </button>
+          <button type="button" class="seg-btn" data-light="night">
+            Night
+          </button>
+        </div>
+
+        <button type="button" class="btn-outline" id="specs-btn" aria-expanded="false">
+          Vastu &amp; Area
+        </button>
+        <button
+          type="button"
+          class="btn-outline"
+          id="hide-ui-btn"
+          title="Hide HUD overlays (Key: H)"
+        >
+          Hide UI
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Restore UI Pill (when UI is hidden) -->
+    <button
+      type="button"
+      class="btn-solid restore-ui-btn"
+      id="restore-ui-btn"
+      hidden
+    >
+      Show UI (H)
+    </button>
+
+    <!-- Live Rotating Vastu North Compass -->
+    <div class="compass-widget" id="compass-widget" aria-label="Vastu Compass">
+      <div class="compass-dial" id="compass-dial">
+        <span class="compass-n">N</span>
+        <span class="compass-needle"></span>
+      </div>
+      <span class="mono-tag compass-lbl">VASTU</span>
+    </div>
+
+    <!-- Left Room Directory (Guided Tour Mode) -->
+    <aside class="room-rail" id="room-rail" aria-label="Villa Rooms">
+      <div class="rail-header">
+        <span class="mono-tag">FLOOR DIRECTORY</span>
+        <span class="mono-tag" id="rail-counter">01 / 10</span>
+      </div>
+      <div class="rail-list" id="rail-list"></div>
+    </aside>
+
+    <!-- Mode 4: 2D Architectural CAD Floor Plan Overlay -->
+    <section class="plan2d-overlay" id="plan2d-overlay" hidden aria-label="2D Architectural Floor Plan">
+      <div class="plan2d-toolbar">
+        <div class="segmented" role="group" aria-label="Select 2D floor plan">
+          <button type="button" class="seg-btn is-active" data-plan-level="ground">
+            Site + Ground
+          </button>
+          <button type="button" class="seg-btn" data-plan-level="floor1">
+            1st Floor
+          </button>
+          <button type="button" class="seg-btn" data-plan-level="floor2">
+            2nd Floor
+          </button>
+          <button type="button" class="seg-btn" data-plan-level="roof">
+            Rooftop
+          </button>
+        </div>
+        <span class="mono-tag plan-legend">
+          Cream: Living/Kitchen &middot; Lavender: Suites &middot; Aqua: Washrooms/Pool &middot; Sand: Mandir
+        </span>
+      </div>
+      <div class="plan2d-canvas-area" id="plan2d-stage"></div>
+    </section>
+
+    <!-- Bottom / Corner Context Dock -->
+    <footer class="bottom-dock" id="bottom-dock">
+      <!-- Mode 1: Guided Tour Card -->
+      <div class="dock-panel" id="panel-tour">
+        <div class="tour-meta">
+          <span class="mono-tag" id="tour-floor-label">Exterior · North Street Frontage</span>
+          <div class="tour-meta-right">
+            <span class="mono-tag vastutag" id="tour-vastu-zone">North Entry · NW Portico</span>
+            <span class="mono-tag accent" id="tour-sqft">4,650 sq.ft. plot</span>
+            <button
+              type="button"
+              class="btn-mini"
+              id="tour-collapse-btn"
+              title="Minimize or expand info card"
+              aria-expanded="true"
+            >
+              &minus;
+            </button>
+          </div>
+        </div>
+        <div class="tour-main" id="tour-main-body">
+          <div class="tour-copy">
+            <h1 class="tour-title" id="tour-title">Entry Gate, Porch &amp; Parking</h1>
+            <p class="tour-summary" id="tour-summary"></p>
+            <div class="tour-chips" id="tour-chips"></div>
+          </div>
+          <div class="tour-nav">
+            <button type="button" class="btn-outline" id="prev-stop-btn">
+              &larr; Prev
+            </button>
+            <button type="button" class="btn-solid" id="next-stop-btn">
+              Next &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 2: Compact Corner First-Person Walk HUD (Unobtrusive!) -->
+      <div class="walk-corner-pill" id="panel-walk" hidden>
+        <div class="segmented" role="group" aria-label="Select floor">
+          <button type="button" class="seg-btn is-active" data-walk-floor="ground">G</button>
+          <button type="button" class="seg-btn" data-walk-floor="floor1">1F</button>
+          <button type="button" class="seg-btn" data-walk-floor="floor2">2F</button>
+          <button type="button" class="seg-btn" data-walk-floor="roof">Roof</button>
+        </div>
+
+        <div class="walk-pad" aria-label="Walk and turn controls">
+          <button type="button" class="pad-btn" data-move="turnLeft" title="Turn head left (Left Arrow)" aria-label="Turn left">&#8634;</button>
+          <button type="button" class="pad-btn" data-move="forward" title="Walk forward (W / Up Arrow)" aria-label="Walk forward">&uarr;</button>
+          <button type="button" class="pad-btn" data-move="backward" title="Walk backward (S / Down Arrow)" aria-label="Walk backward">&darr;</button>
+          <button type="button" class="pad-btn" data-move="turnRight" title="Turn head right (Right Arrow)" aria-label="Turn right">&#8635;</button>
+        </div>
+
+        <span class="walk-micro-hint mono-tag" title="W/S/Up/Down: Move · Left/Right Arrows or Drag: Look · A/D: Strafe">
+          &uarr;&darr; Move &middot; &larr;&rarr; Turn
+        </span>
+      </div>
+
+      <!-- Mode 3: Cutaway Dollhouse HUD -->
+      <div class="dock-panel dock-dollhouse" id="panel-dollhouse" hidden>
+        <div class="walk-group">
+          <span class="mono-tag">FLOOR CUTAWAY</span>
+          <div class="segmented" role="group" aria-label="Cutaway level">
+            <button type="button" class="seg-btn is-active" data-cutaway="all">
+              All / Rooftop
+            </button>
+            <button type="button" class="seg-btn" data-cutaway="floor2">
+              2nd Floor
+            </button>
+            <button type="button" class="seg-btn" data-cutaway="floor1">
+              1st Floor
+            </button>
+            <button type="button" class="seg-btn" data-cutaway="ground">
+              Ground Floor
+            </button>
+          </div>
+        </div>
+        <div class="walk-group">
+          <span class="mono-tag">Drag to orbit &middot; Scroll to zoom</span>
+          <button type="button" class="btn-outline" id="dollhouse-reset-btn">
+            Reset View
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Area & Architectural Specs Modal -->
+    <div class="specs-backdrop" id="specs-modal" hidden role="dialog" aria-modal="true" aria-labelledby="specs-heading">
+      <div class="specs-card">
+        <header class="specs-head">
+          <div>
+            <p class="mono-tag">ARCHITECTURAL SCHEDULE</p>
+            <h2 id="specs-heading">Space &amp; Area Requirements</h2>
+          </div>
+          <button type="button" class="btn-outline" id="specs-close-btn">
+            Close
+          </button>
+        </header>
+
+        <div class="specs-kpis">
+          <div class="kpi">
+            <span class="mono-tag">PLOT REQUIRED</span>
+            <strong id="kpi-plot">4,650 sq.ft.</strong>
+            <small id="kpi-plot-dims">59 ft &times; 79 ft (North-Facing)</small>
+          </div>
+          <div class="kpi">
+            <span class="mono-tag">BUILT-UP (ENCLOSED)</span>
+            <strong id="kpi-built">4,600 sq.ft.</strong>
+            <small>Ground + 1st + 2nd + Stair Cover</small>
+          </div>
+          <div class="kpi">
+            <span class="mono-tag">NE COURTYARD + POOL</span>
+            <strong id="kpi-pool">1,550 sq.ft.</strong>
+            <small>6m &times; 5.2m Ishanya Pool &amp; Deck</small>
+          </div>
+          <div class="kpi">
+            <span class="mono-tag">ROOFTOP TERRACE</span>
+            <strong id="kpi-roof">1,420 sq.ft.</strong>
+            <small>Pergola Firepit &amp; Sunset Bar</small>
+          </div>
+        </div>
+
+        <h3 class="specs-subheading">Vastu Shastra Directional Compliance</h3>
+        <div class="vastu-grid" id="vastu-grid"></div>
+
+        <h3 class="specs-subheading">Area &amp; Zone Breakdown</h3>
+        <table class="specs-table">
+          <thead>
+            <tr>
+              <th>Zone / Floor</th>
+              <th>Footprint</th>
+              <th>Approx. Area</th>
+              <th>Included Spaces</th>
+            </tr>
+          </thead>
+          <tbody id="specs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "dream-villa-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ATELIER VILLA — Interactive 3D Dream House Architectural Walkthrough",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4174"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}
